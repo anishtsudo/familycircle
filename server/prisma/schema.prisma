@@ -1,0 +1,127 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  PARENT
+  CHILD
+}
+
+enum FamilyRelationship {
+  PARENT
+  CHILD
+}
+
+enum AuditAction {
+  LOGIN
+  REGISTER
+  CREATE_FAMILY
+  CREATE_CHILD_ACCOUNT
+  CREATE_SPENDING_REQUEST
+  APPROVE_SPENDING_REQUEST
+  DENY_SPENDING_REQUEST
+  CREATE_LOCATION_UPDATE
+}
+
+enum SpendingRequestStatus {
+  PENDING
+  APPROVED
+  DENIED
+}
+
+model User {
+  id          String   @id @default(uuid()) @db.Uuid
+  email       String   @unique
+  password    String
+  displayName String
+  role        UserRole
+  createdAt   DateTime @default(now())
+  /// When false, parents never see this user’s coordinates (latest is suppressed) and POST /api/locations is rejected.
+  /// Default true keeps existing deployments behaving as before this feature; children can opt out for privacy.
+  locationSharingEnabled Boolean @default(true)
+
+  familyMembers             FamilyMember[]
+  auditLogs                 AuditLog[]
+  spendingRequestsRequested SpendingRequest[] @relation("SpendingRequestRequester")
+  spendingRequestsReviewed  SpendingRequest[] @relation("SpendingRequestReviewer")
+  locationUpdates           LocationUpdate[]
+}
+
+model AuditLog {
+  id        String      @id @default(uuid()) @db.Uuid
+  actorId   String      @db.Uuid
+  action    AuditAction
+  targetId  String?     @db.Uuid
+  createdAt DateTime    @default(now())
+
+  actor User @relation(fields: [actorId], references: [id])
+
+  @@index([actorId])
+  @@index([createdAt])
+}
+
+model Family {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String
+  createdAt DateTime @default(now())
+
+  members          FamilyMember[]
+  spendingRequests SpendingRequest[]
+}
+
+model SpendingRequest {
+  id          String                @id @default(uuid()) @db.Uuid
+  familyId    String                @db.Uuid
+  requesterId String                @db.Uuid
+  /// Stored as decimal dollars (e.g. 12.34), not integer cents.
+  amount      Decimal               @db.Decimal(10, 2)
+  description String
+  status      SpendingRequestStatus @default(PENDING)
+  reviewedAt  DateTime?
+  reviewerId  String?               @db.Uuid
+  createdAt   DateTime              @default(now())
+  updatedAt   DateTime              @updatedAt
+
+  family    Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  requester User   @relation("SpendingRequestRequester", fields: [requesterId], references: [id], onDelete: Restrict)
+  reviewer  User?  @relation("SpendingRequestReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+
+  @@index([familyId])
+  @@index([requesterId])
+  @@index([status])
+}
+
+model FamilyMember {
+  id           String             @id @default(uuid()) @db.Uuid
+  userId       String             @db.Uuid
+  familyId     String             @db.Uuid
+  relationship FamilyRelationship
+  createdAt    DateTime           @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  family Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, familyId])
+  @@index([userId])
+  @@index([familyId])
+}
+
+/// Point-in-time location shared by a child account (latest row per user is what parents see).
+model LocationUpdate {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  latitude  Float
+  longitude Float
+  city      String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([createdAt])
+}

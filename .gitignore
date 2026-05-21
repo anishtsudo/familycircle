@@ -1,0 +1,42 @@
+# Dependencies (root + workspaces)
+node_modules/
+
+# Builds
+dist/
+dist-ssr/
+build/
+*.tsbuildinfo
+
+# Env & secrets — never commit real credentials (~/.example files OK)
+.env
+.env.*
+!.env.example
+!.env*.example
+
+# Logs & caches
+logs/
+*.log
+npm-debug.log*
+.cache/
+.parcel-cache/
+.turbo/
+
+# Tests / coverage
+coverage/
+.nyc_output/
+
+# Runtime / uploads (if added later)
+tmp/
+temp/
+
+# OS & editors
+.DS_Store
+Thumbs.db
+.idea/
+*.swp
+*.swo
+.vscode/*
+!.vscode/extensions.json
+
+# Misc
+*.local

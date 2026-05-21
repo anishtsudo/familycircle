@@ -1,0 +1,17 @@
+{
+  "name": "familycircle",
+  "private": true,
+  "description": "FamilyCircle monorepo: run `npm run dev` from the repo root to start API + Vite together.",
+  "scripts": {
+    "dev": "concurrently -n server,client -c cyan,magenta \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
+    "client:dev": "npm run dev --prefix client",
+    "db:generate": "npm run prisma:generate --prefix server",
+    "db:migrate": "npm run prisma:migrate --prefix server",
+    "db:push": "npm run prisma:push --prefix server",
+    "db:studio": "npm run prisma:studio --prefix server",
+    "server:dev": "npm run dev --prefix server"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  }
+}
